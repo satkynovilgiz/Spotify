@@ -63,13 +63,7 @@ frontend/       React (Vite) frontend
 
 ## Running in development
 
-Run backend and frontend together:
-
-```bash
-npm run dev:all
-```
-
-Or separately:
+Run the backend and frontend in two terminals:
 
 ```bash
 npm run dev:backend    # http://localhost:5000
@@ -90,7 +84,8 @@ Set `NODE_ENV=production` so the backend serves `frontend/dist`.
 | Script             | Description                                      |
 | ------------------ | ------------------------------------------------- |
 | `npm run dev`       | Start the backend with nodemon                    |
-| `npm run dev:all`    | Start backend + frontend together                 |
+| `npm run dev:backend`| Same as `npm run dev`                             |
+| `npm run dev:frontend`| Start the Vite dev server (from repo root)        |
 | `npm start`         | Start the backend (production)                    |
 | `npm run build`      | Install + build the frontend into `frontend/dist`  |
 | `npm run seed:songs` | Insert demo songs into MongoDB                    |
