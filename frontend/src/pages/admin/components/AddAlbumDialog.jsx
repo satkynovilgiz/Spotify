@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
 
 const EMPTY_FORM = { title: "", artist: "", releaseYear: "" };
+const CURRENT_YEAR = new Date().getFullYear();
 
 export function AddAlbumDialog() {
   const { fetchAlbums } = useMusicStore();
@@ -89,7 +90,7 @@ export function AddAlbumDialog() {
               required
               type="number"
               min="1900"
-              max={new Date().getFullYear()}
+              max={CURRENT_YEAR}
               value={form.releaseYear}
               onChange={(e) => setForm((f) => ({ ...f, releaseYear: e.target.value }))}
             />
