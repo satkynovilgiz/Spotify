@@ -4,27 +4,28 @@ import { BrowserRouter } from "react-router-dom";
 import { ClerkProvider } from "@clerk/clerk-react";
 import "./index.css";
 import App from "./App.jsx";
-import { SetupNotice } from "./components/SetupNotice.jsx";
+import { ClerkIdentityProvider } from "./providers/ClerkIdentityProvider.jsx";
+import { DemoIdentityProvider } from "./providers/DemoIdentityProvider.jsx";
 
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
-const missingEnvVars = [];
+const isDemoMode = !clerkPublishableKey;
 
-if (!clerkPublishableKey) missingEnvVars.push("VITE_CLERK_PUBLISHABLE_KEY");
-
-const root = createRoot(document.getElementById("root"));
-
-// Render a visible, actionable message instead of letting ClerkProvider
-// throw on a missing/invalid key and leaving a blank page.
-if (missingEnvVars.length > 0) {
-  console.warn(`Missing required env vars: ${missingEnvVars.join(", ")}`);
-  root.render(
-    <StrictMode>
-      <SetupNotice missing={missingEnvVars} />
-    </StrictMode>
+if (isDemoMode) {
+  console.warn(
+    "VITE_CLERK_PUBLISHABLE_KEY is not set - running in DEMO MODE with a fake signed-in " +
+      "user and no real authentication. Set it in frontend/.env for real Clerk sign-in."
   );
-} else {
-  root.render(
-    <StrictMode>
+}
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    {isDemoMode ? (
+      <BrowserRouter>
+        <DemoIdentityProvider>
+          <App />
+        </DemoIdentityProvider>
+      </BrowserRouter>
+    ) : (
       <ClerkProvider
         publishableKey={clerkPublishableKey}
         afterSignOutUrl="/"
@@ -32,9 +33,11 @@ if (missingEnvVars.length > 0) {
         signUpFallbackRedirectUrl="/auth-callback"
       >
         <BrowserRouter>
-          <App />
+          <ClerkIdentityProvider>
+            <App />
+          </ClerkIdentityProvider>
         </BrowserRouter>
       </ClerkProvider>
-    </StrictMode>
-  );
-}
+    )}
+  </StrictMode>
+);

@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { useIdentity } from "@/providers/IdentityContext";
 import { attachAuthInterceptor, axiosInstance } from "@/lib/axios";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useChatStore } from "@/stores/useChatStore";
 
 /**
- * Bridges Clerk auth state into the rest of the app:
- *  - attaches a bearer token to every axios request
- *  - syncs the signed-in user into our own database (auth callback)
+ * Bridges identity (Clerk or demo-mode, see IdentityContext) into the rest
+ * of the app:
+ *  - attaches a bearer token to every axios request (real mode only)
+ *  - syncs the signed-in user into our own database (real mode only)
  *  - loads admin status
  *  - connects/disconnects the realtime chat socket
  */
 export function AuthProvider({ children }) {
-  const { getToken, isLoaded: isAuthLoaded, isSignedIn, userId } = useAuth();
-  const { user } = useUser();
+  const identity = useIdentity();
+  const { mode, getToken, isLoaded, isSignedIn, userId, firstName, lastName, imageUrl } = identity;
   const [isInitialized, setIsInitialized] = useState(false);
   const didSyncRef = useRef(false);
 
@@ -22,20 +23,24 @@ export function AuthProvider({ children }) {
   }, [getToken]);
 
   useEffect(() => {
-    if (!isAuthLoaded) return;
+    if (!isLoaded) return;
 
     const init = async () => {
       try {
-        if (isSignedIn && user && !didSyncRef.current) {
+        if (isSignedIn && userId && !didSyncRef.current) {
           didSyncRef.current = true;
-          await axiosInstance.post("/auth/callback", {
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            imageUrl: user.imageUrl,
-          });
+
+          if (mode === "clerk") {
+            await axiosInstance.post("/auth/callback", {
+              id: userId,
+              firstName,
+              lastName,
+              imageUrl,
+            });
+          }
+
           await useAuthStore.getState().checkAdminStatus();
-          useChatStore.getState().connectSocket(user.id);
+          useChatStore.getState().connectSocket(userId);
         }
 
         if (!isSignedIn) {
@@ -51,7 +56,7 @@ export function AuthProvider({ children }) {
     };
 
     init();
-  }, [isAuthLoaded, isSignedIn, user]);
+  }, [isLoaded, isSignedIn, userId, firstName, lastName, imageUrl, mode]);
 
   useEffect(() => {
     return () => {
@@ -59,7 +64,7 @@ export function AuthProvider({ children }) {
     };
   }, [userId]);
 
-  if (!isAuthLoaded || !isInitialized) {
+  if (!isLoaded || !isInitialized) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-black">
         <div className="size-10 animate-spin rounded-full border-4 border-zinc-700 border-t-brand" />

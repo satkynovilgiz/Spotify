@@ -1,20 +1,20 @@
 import { useState } from "react";
-import { useUser } from "@clerk/clerk-react";
 import { Send } from "lucide-react";
 import { useChatStore } from "@/stores/useChatStore";
+import { useIdentity } from "@/providers/IdentityContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
 export function MessageInput() {
   const [content, setContent] = useState("");
-  const { user } = useUser();
+  const { userId } = useIdentity();
   const { selectedUser, sendMessage } = useChatStore();
 
   const handleSend = (event) => {
     event.preventDefault();
-    if (!content.trim() || !selectedUser || !user) return;
+    if (!content.trim() || !selectedUser || !userId) return;
 
-    sendMessage(selectedUser.clerkId, user.id, content.trim());
+    sendMessage(selectedUser.clerkId, userId, content.trim());
     setContent("");
   };
 

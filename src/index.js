@@ -29,6 +29,22 @@ const rootDir = path.join(__dirname, "..");
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Real Clerk auth needs both keys. Without them, fall back to a "demo
+// mode" that treats every request as a fixed signed-in admin user, so the
+// app is still browsable locally without a Clerk account.
+const isClerkConfigured = Boolean(
+  process.env.CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
+);
+export const DEMO_USER_ID = "demo-user";
+
+if (!isClerkConfigured) {
+  console.warn(
+    "⚠️  CLERK_PUBLISHABLE_KEY/CLERK_SECRET_KEY are not set - running in DEMO MODE: " +
+      "every request is treated as a signed-in admin, no real authentication is performed. " +
+      "Set both env vars for real Clerk auth."
+  );
+}
+
 // =====================
 // 🔹 Global Middleware
 // =====================
@@ -39,7 +55,16 @@ app.use(
   })
 );
 app.use(express.json());
-app.use(clerkMiddleware()); // Clerk Middleware для всех запросов
+
+if (isClerkConfigured) {
+  app.use(clerkMiddleware()); // Clerk Middleware для всех запросов
+} else {
+  app.use((req, _res, next) => {
+    req.auth = { userId: DEMO_USER_ID };
+    next();
+  });
+}
+
 app.use(
   fileUpload({
     useTempFiles: true,
@@ -76,12 +101,17 @@ cron.schedule("0 * * * *", () => {
 // Пример: открытые роуты (регистрация, авторизация)
 app.use("/api/auth", authRoutes);
 
+// In demo mode there's no real Clerk session to check, so skip Clerk's
+// requireAuth() entirely (the fake req.auth set above already satisfies
+// the route-level protectRoute/requireAdmin checks).
+const requireAuthOrDemo = isClerkConfigured ? requireAuth() : (_req, _res, next) => next();
+
 // Пример: защищаем роуты
-app.use("/api/users", requireAuth(), userRoutes);
-app.use("/api/admin", requireAuth(), adminRoutes);
-app.use("/api/songs", requireAuth(), songRoutes);
-app.use("/api/albums", requireAuth(), albumRoutes);
-app.use("/api/stats", requireAuth(), statRoutes);
+app.use("/api/users", requireAuthOrDemo, userRoutes);
+app.use("/api/admin", requireAuthOrDemo, adminRoutes);
+app.use("/api/songs", requireAuthOrDemo, songRoutes);
+app.use("/api/albums", requireAuthOrDemo, albumRoutes);
+app.use("/api/stats", requireAuthOrDemo, statRoutes);
 
 // =====================
 // 🔹 Frontend

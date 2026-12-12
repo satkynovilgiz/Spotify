@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { useUser } from "@clerk/clerk-react";
 import { useChatStore } from "@/stores/useChatStore";
+import { useIdentity } from "@/providers/IdentityContext";
 import { cn } from "@/lib/utils";
 import { UsersList } from "@/pages/chat/components/UsersList";
 import { ChatHeader } from "@/pages/chat/components/ChatHeader";
@@ -14,7 +14,7 @@ function formatTime(dateString) {
 }
 
 export function ChatPage() {
-  const { user } = useUser();
+  const { userId } = useIdentity();
   const { selectedUser, messages, fetchMessages } = useChatStore();
   const scrollRef = useRef(null);
 
@@ -40,7 +40,7 @@ export function ChatPage() {
             <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
               <div className="flex flex-col gap-3">
                 {messages.map((message) => {
-                  const isMine = message.senderId === user?.id;
+                  const isMine = message.senderId === userId;
 
                   return (
                     <div
